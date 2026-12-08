@@ -22,10 +22,20 @@ from doc_converter.docx_direct.transformation_policy import policy_for_role
 from doc_converter.docx_styles import ROLE_TO_STYLE_ID
 from doc_converter.style_library import StylePack
 
+_CURLY_TO_STRAIGHT = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})
+
+
+def _straight_quotes(text: str) -> str:
+    return text.translate(_CURLY_TO_STRAIGHT)
+
 
 def verify_effective_format(analysis: DocumentAnalysis, output: Path, pack: StylePack, source: Path) -> None:
     written = analyze_docx(output)
-    if [(e.xml_path, e.text) for e in analysis.elements] != [(e.xml_path, e.text) for e in written.elements]:
+    # 引号形态是唯一允许变化的字符：直引号改写为弯引号不算文字变化，
+    # 但删字、错位或误改仍要拦住。
+    if [(e.xml_path, _straight_quotes(e.text)) for e in analysis.elements] != [
+        (e.xml_path, _straight_quotes(e.text)) for e in written.elements
+    ]:
         raise ValueError("转换后段落位置或可见文字发生变化。")
     compiled = _compiled_style_elements(pack)
     styles = OxmlElement("w:styles")

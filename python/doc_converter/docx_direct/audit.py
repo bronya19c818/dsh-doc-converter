@@ -125,6 +125,7 @@ def write_audit_bundle(
             "scored_selected_disagreements": disagreements("scored_decision", "selected_decision"),
         },
         "transformation_policy_counts": patch_report.get("policy_counts", {}),
+        "quotation_marks": patch_report.get("quotation_marks", {}),
         "shadow_comparison": {
             "compared": sum(e.scored_decision is not None for e in analysis.elements),
             "role_disagreements": sum(

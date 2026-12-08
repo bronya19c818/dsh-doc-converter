@@ -30,6 +30,7 @@ from doc_converter.docx_postprocess import (
 from doc_converter.docx_styles import compile_styles
 from doc_converter.markdown_inline import resolve_inline_markdown
 from doc_converter.markdown_metadata import write_metadata_filter
+from doc_converter.quotation_marks import resolve_markdown_quotation_marks
 from doc_converter.style_library import StylePack
 
 
@@ -101,6 +102,12 @@ def _render_docx(
     if audit is not None:
         audit["inline_decisions"] = inline.report
     body = inline.markdown
+    # 直引号只在成对且有上下文证据时改为弯引号；代码、路径、链接目标和
+    # HTML 属性保留原样，转换结果写入审计。
+    quotes = resolve_markdown_quotation_marks(body)
+    if audit is not None:
+        audit["quotation_marks"] = quotes.report
+    body = quotes.markdown
     body = extract_page_breaks(body)
     body, complex_tables = extract_complex_tables(body)
     source_path = work_dir / "document.body.md"

@@ -18,6 +18,7 @@ from doc_converter.docx_direct.classifier import classify_document
 from doc_converter.docx_direct.format_verification import verify_effective_format
 from doc_converter.docx_direct.model import DecisionMode, DirectNormalizeResult
 from doc_converter.docx_direct.ooxml_patch import read_zip_member, write_zip_copy
+from doc_converter.docx_direct.quotes import rewrite_straight_quotes
 from doc_converter.docx_direct.scoring import ScoringConfig
 from doc_converter.docx_direct.style_injector import inject_styles_into_docx
 from doc_converter.docx_direct.style_mapper import patch_document_parts
@@ -43,6 +44,7 @@ def normalize_docx_direct(
     source_sha256 = sha256_file(source)
     with tempfile.TemporaryDirectory(prefix=".docx-direct-", dir=str(output.parent)) as temporary:
         temporary_dir = Path(temporary)
+        staged_quotes = temporary_dir / "with-quotes.docx"
         staged_styles = temporary_dir / "with-styles.docx"
         staged_output = temporary_dir / "normalized.docx"
         staged_audit = temporary_dir / "audit"
@@ -53,7 +55,11 @@ def normalize_docx_direct(
         if sha256_file(source) != source_sha256:
             raise ValueError("源文件在分析期间发生变化，已取消规范化。")
 
-        style_report = inject_styles_into_docx(source, style_pack, staged_styles)
+        # 直引号改写在样式注入之前落盘，后续样式映射读到的是最终文字，
+        # 段落文字与字符样式仍一一对应。
+        quote_report = rewrite_straight_quotes(source, staged_quotes)
+        quoted_source = staged_quotes if quote_report["converted"] else source
+        style_report = inject_styles_into_docx(quoted_source, style_pack, staged_styles)
         before_document = read_zip_member(staged_styles, "word/document.xml")
         replacements, patch_report = patch_document_parts(
             before_document,
@@ -62,6 +68,7 @@ def normalize_docx_direct(
             source_styles_payload=read_zip_member(source, "word/styles.xml"),
             guarded_style_ids=frozenset(style_report.get("guarded_style_ids", [])),
         )
+        patch_report["quotation_marks"] = quote_report
         write_zip_copy(
             staged_styles,
             staged_output,
