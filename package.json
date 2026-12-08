@@ -1,6 +1,6 @@
 {
   "name": "dsh-doc-converter",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Local document conversion for DeepSeek Harness with versioned DOCX styles, normalized Markdown, and PaddleOCR for images and PDF",
   "keywords": [
     "dsh-plugin",
